@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+  <defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#7d1425"/><stop offset=".55" stop-color="#bd3040"/><stop offset="1" stop-color="#6f1022"/></linearGradient><pattern id="b" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M21 5 37 21 21 37 5 21Z" fill="none" stroke="#f4cb75" stroke-width="2"/><circle cx="21" cy="21" r="4" fill="#f8dfa0"/></pattern></defs>
+  <rect width="900" height="700" fill="#f4e9df"/><path d="M165 70h520l130 520H245z" fill="url(#a)"/><path d="m685 70 130 520h-92L590 70z" fill="#e1ae55"/><path d="m660 84 112 488" stroke="#fff0b9" stroke-width="7" stroke-dasharray="3 12"/><path d="M190 105h460l90 445H280z" fill="url(#b)" opacity=".8"/><path d="M244 590h572" stroke="#fff0b9" stroke-width="7"/><text x="450" y="650" fill="#4a2d25" font-family="Georgia,serif" font-size="26" text-anchor="middle">BANARASI SILK</text>
+</svg>

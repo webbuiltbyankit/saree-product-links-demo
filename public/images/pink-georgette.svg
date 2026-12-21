@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+  <defs><linearGradient id="a" x2=".9" y2="1"><stop stop-color="#eaa0b7"/><stop offset=".55" stop-color="#d55c87"/><stop offset="1" stop-color="#a93968"/></linearGradient><pattern id="b" width="58" height="58" patternUnits="userSpaceOnUse"><circle cx="29" cy="29" r="4" fill="#fff0d4"/><path d="M29 9v40M9 29h40" stroke="#f7d8df" stroke-width="1.5"/><circle cx="29" cy="29" r="17" fill="none" stroke="#f7d8df"/></pattern></defs>
+  <rect width="900" height="700" fill="#f6eee9"/><path d="M168 75h510l132 502H230z" fill="url(#a)"/><path d="M180 98h448l120 450H248z" fill="url(#b)" opacity=".8"/><path d="m678 76 132 501h-72L613 76z" fill="#f1c8b7"/><path d="M230 582h580" stroke="#fff0d4" stroke-width="5"/><text x="450" y="650" fill="#704052" font-family="Georgia,serif" font-size="26" text-anchor="middle">GEORGETTE</text>
+</svg>

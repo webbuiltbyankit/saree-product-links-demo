@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+  <defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#8ba78d"/><stop offset=".48" stop-color="#3b775f"/><stop offset="1" stop-color="#255441"/></linearGradient><pattern id="b" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M22 8c14 8 14 20 0 28C8 28 8 16 22 8Z" fill="none" stroke="#dae2bc" stroke-width="2"/><circle cx="22" cy="22" r="3" fill="#f2dfa0"/></pattern></defs>
+  <rect width="900" height="700" fill="#ecede5"/><path d="M160 75h520l132 506H235z" fill="url(#a)"/><path d="M188 100h458l120 452H259z" fill="url(#b)" opacity=".68"/><path d="m680 75 132 506h-77L616 75z" fill="#d6bf77"/><path d="M232 582h580" stroke="#f2dfa0" stroke-width="5"/><text x="450" y="650" fill="#345849" font-family="Georgia,serif" font-size="26" text-anchor="middle">CHIFFON</text>
+</svg>

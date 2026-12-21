@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+  <defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#f4d36a"/><stop offset=".52" stop-color="#dfa928"/><stop offset="1" stop-color="#bc781b"/></linearGradient><pattern id="b" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M27 5 33 20 49 27 33 34 27 49 21 34 5 27 21 20Z" fill="none" stroke="#8e4a32" stroke-width="2"/><circle cx="27" cy="27" r="5" fill="#9d5337"/></pattern></defs>
+  <rect width="900" height="700" fill="#f5ede1"/><path d="M157 72h518l136 510H230z" fill="url(#a)"/><path d="M184 96h464l118 458H254z" fill="url(#b)" opacity=".75"/><path d="m675 72 136 510h-78L609 72z" fill="#a84f36"/><path d="M226 585h585" stroke="#fff0b9" stroke-width="7"/><text x="450" y="650" fill="#704532" font-family="Georgia,serif" font-size="26" text-anchor="middle">WEDDING EDITION</text>
+</svg>

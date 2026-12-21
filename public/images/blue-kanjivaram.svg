@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+  <defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#10325f"/><stop offset=".5" stop-color="#205b91"/><stop offset="1" stop-color="#102c58"/></linearGradient><pattern id="b" width="52" height="52" patternUnits="userSpaceOnUse"><path d="M26 5 47 26 26 47 5 26Z" fill="none" stroke="#f4d378" stroke-width="2"/><path d="M26 15v22M15 26h22" stroke="#f4d378" stroke-width="2"/></pattern></defs>
+  <rect width="900" height="700" fill="#eee7da"/><path d="M150 80h510l160 500H235z" fill="url(#a)"/><path d="m660 80 160 500h-88L575 80z" fill="#ddb85f"/><path d="M175 110h440l112 420H255z" fill="url(#b)" opacity=".85"/><path d="M215 565h604" stroke="#fff0b9" stroke-width="8"/><text x="450" y="650" fill="#344059" font-family="Georgia,serif" font-size="26" text-anchor="middle">KANJIVARAM SILK</text>
+</svg>

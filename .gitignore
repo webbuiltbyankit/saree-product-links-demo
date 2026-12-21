@@ -1,0 +1,38 @@
+node_modules
+.next/
+out/
+dist/
+.cache/
+coverage/
+
+# Local databases and runtime state
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Upload files and generated Next.js files
+public/uploads/*
+!public/uploads/.gitkeep
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Logs and operating-system/editor files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+.idea/
+.vscode/
