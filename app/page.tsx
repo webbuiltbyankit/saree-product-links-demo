@@ -1,14 +1,10 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { getPublishedProducts, getPublishedProductsPage } from "@/lib/db";
+import { useMemo, useState } from "react";
 import { getWhatsAppContactUrl } from "@/lib/site";
-
-export const dynamic = "force-dynamic";
-const pageSize = 12;
-
-type HomePageProps = {
-  searchParams: Promise<{ page?: string | string[]; category?: string | string[] }>;
-};
+import { useCatalog } from "@/lib/use-catalog";
 
 function formatPrice(price: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -18,29 +14,53 @@ function formatPrice(price: number): string {
   }).format(price);
 }
 
-export default async function HomePage({ searchParams }: HomePageProps) {
-  const query = await searchParams;
-  const rawPage = Array.isArray(query.page) ? query.page[0] : query.page;
-  const rawCategory = Array.isArray(query.category) ? query.category[0] : query.category;
-  const category = rawCategory?.trim() || undefined;
-  const requestedPage = rawPage && /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
-  const [allProducts, catalogue] = await Promise.all([
-    getPublishedProducts(),
-    getPublishedProductsPage(requestedPage, pageSize, category),
-  ]);
-  const { products, page, totalPages, totalCount } = catalogue;
-  const categories = [...new Set(allProducts.map((product) => product.category))].sort();
-  const featuredProducts = allProducts.slice(0, 3);
-  const instagramUrl = process.env.INSTAGRAM_URL;
-  const whatsappUrl = getWhatsAppContactUrl("Hello, I would like to know more about your saree collection.");
+function ProductCard({ product }: { product: import("@/lib/products").Product }) {
+  return (
+    <article className="product-card">
+      <Link className="product-image-link" href={`/products/${product.slug}`}>
+        <Image src={product.image} alt={product.name} width={720} height={560} className="product-image" unoptimized />
+      </Link>
+      <div className="product-card-content">
+        <p className="product-category">{product.category}</p>
+        <h2>{product.name}</h2>
+        <p className="price">{formatPrice(product.price)}</p>
+        <Link className="button button-dark" href={`/products/${product.slug}`}>View Product</Link>
+      </div>
+    </article>
+  );
+}
+
+export default function HomePage() {
+  const { catalog, ready, error } = useCatalog();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [minimumPrice, setMinimumPrice] = useState("");
+  const [maximumPrice, setMaximumPrice] = useState("");
+  const products = catalog.products.filter((product) => product.published);
+  const categories = catalog.categories;
+  const featuredProducts = products.filter((product) => product.featured);
+  const filteredProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const minimum = minimumPrice === "" ? 0 : Number(minimumPrice);
+    const maximum = maximumPrice === "" ? Infinity : Number(maximumPrice);
+    return products.filter((product) =>
+      (!query || `${product.name} ${product.category} ${product.productCode} ${product.fabric} ${product.color}`.toLowerCase().includes(query)) &&
+      (!category || product.category === category) &&
+      product.price >= minimum &&
+      product.price <= maximum,
+    );
+  }, [products, search, category, minimumPrice, maximumPrice]);
+  const whatsappUrl = getWhatsAppContactUrl(
+    "Hello, I would like to know more about your saree collection.",
+    catalog.settings.whatsappNumber,
+  );
 
   return (
     <main className="site-shell">
       <header className="site-header public-header">
         <Link className="brand" href="/">Saree House</Link>
         <nav className="public-nav" aria-label="Main navigation">
-          <a href="#catalogue">Shop sarees</a>
-          <a href="#contact">Contact</a>
+          <a href="#catalogue">Shop sarees</a><a href="#contact">Contact</a>
           <Link className="admin-link" href="/admin">Admin Login</Link>
         </nav>
       </header>
@@ -51,124 +71,43 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           <p>Discover thoughtfully selected sarees, timeless craftsmanship, and a drape that feels like you.</p>
           <a className="button button-dark" href="#catalogue">Explore the collection</a>
         </div>
-        <div className="hero-art" aria-hidden="true">
-          <span className="hero-art-label">A little more you, in every weave</span>
-        </div>
+        <div className="hero-art" aria-hidden="true"><span className="hero-art-label">A little more you, in every weave</span></div>
       </section>
-      {categories.length > 0 && (
-        <section className="category-section" aria-labelledby="category-title">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Find your weave</p>
-              <h2 id="category-title">Shop by collection</h2>
-            </div>
-          </div>
-          <div className="category-list">
-            {categories.map((item) => (
-              <Link
-                className={`category-chip${category === item ? " selected" : ""}`}
-                href={`/?category=${encodeURIComponent(item)}#catalogue`}
-                key={item}
-              >
-                {item}
-              </Link>
-            ))}
-            {category && <Link className="category-chip clear-filter" href="/#catalogue">View all</Link>}
-          </div>
-        </section>
-      )}
-      {featuredProducts.length > 0 && (
-        <section className="featured-section" aria-labelledby="featured-title">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Handpicked for you</p>
-              <h2 id="featured-title">Featured sarees</h2>
-            </div>
-          </div>
-          <div className="product-grid featured-grid">
-            {featuredProducts.map((product) => (
-              <article className="product-card" key={product.id}>
-                <Link className="product-image-link" href={`/products/${product.slug}`}>
-                  <Image src={product.image} alt={product.name} width={720} height={560} className="product-image" unoptimized />
-                </Link>
-                <div className="product-card-content">
-                  <p className="product-category">{product.category}</p>
-                  <h3>{product.name}</h3>
-                  <p className="price">{formatPrice(product.price)}</p>
-                  <Link className="button button-light" href={`/products/${product.slug}`}>Discover this saree</Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
+      {categories.length > 0 && <section className="category-section" aria-labelledby="category-title">
+        <div className="section-heading"><div><p className="eyebrow">Find your weave</p><h2 id="category-title">Shop by collection</h2></div></div>
+        <div className="category-list">
+          <button type="button" className={`category-chip${category === "" ? " selected" : ""}`} onClick={() => setCategory("")}>All sarees</button>
+          {categories.map((item) => <button type="button" className={`category-chip${category === item ? " selected" : ""}`} onClick={() => setCategory(category === item ? "" : item)} key={item}>{item}</button>)}
+        </div>
+      </section>}
+      {featuredProducts.length > 0 && <section className="featured-section" aria-labelledby="featured-title">
+        <div className="section-heading"><div><p className="eyebrow">Handpicked for you</p><h2 id="featured-title">Featured sarees</h2></div></div>
+        <div className="product-grid featured-grid">{featuredProducts.slice(0, 3).map((product) => <ProductCard key={product.id} product={product} />)}</div>
+      </section>}
       <section id="catalogue" className="catalogue-section" aria-labelledby="catalogue-title">
         <div className="section-heading catalogue-heading">
-          <div>
-            <p className="eyebrow">{category ? "Selected collection" : "The collection"}</p>
-            <h2 id="catalogue-title">{category ?? "Sarees to treasure"}</h2>
-          </div>
-          <span className="muted">{totalCount} {totalCount === 1 ? "saree" : "sarees"}</span>
+          <div><p className="eyebrow">The collection</p><h2 id="catalogue-title">{category || "Sarees to treasure"}</h2></div>
+          <span className="muted">{filteredProducts.length} sarees</span>
         </div>
-      <div className="product-grid" aria-label="Sarees">
-        {products.map((product) => (
-          <article className="product-card" key={product.id}>
-            <Link className="product-image-link" href={`/products/${product.slug}`}>
-              <Image
-                src={product.image}
-                alt={product.name}
-                width={720}
-                height={560}
-                className="product-image"
-                unoptimized
-              />
-            </Link>
-            <div className="product-card-content">
-              <p className="product-category">{product.category}</p>
-              <h2>{product.name}</h2>
-              <p className="price">{formatPrice(product.price)}</p>
-              <Link className="button button-dark" href={`/products/${product.slug}`}>
-                View Product
-              </Link>
-            </div>
-          </article>
-        ))}
-        {products.length === 0 && (
-          <p className="empty-state">There are no published sarees in this collection right now.</p>
-        )}
-      </div>
-      {totalPages > 1 && (
-        <nav className="pagination" aria-label="Product pages">
-          {page > 1 && (
-            <Link className="button button-light" href={`/?${category ? `category=${encodeURIComponent(category)}&` : ""}page=${page - 1}#catalogue`}>
-              Previous
-            </Link>
-          )}
-          <span>Page {page} of {totalPages}</span>
-          {page < totalPages && (
-            <Link className="button button-light" href={`/?${category ? `category=${encodeURIComponent(category)}&` : ""}page=${page + 1}#catalogue`}>
-              Next
-            </Link>
-          )}
-        </nav>
-      )}
+        <div className="catalogue-filters">
+          <label>Search sarees<input type="search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Name, type, colour…" /></label>
+          <label>Minimum price<input type="number" min="0" value={minimumPrice} onChange={(event) => setMinimumPrice(event.currentTarget.value)} placeholder="Any" /></label>
+          <label>Maximum price<input type="number" min="0" value={maximumPrice} onChange={(event) => setMaximumPrice(event.currentTarget.value)} placeholder="Any" /></label>
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {!ready ? <p className="empty-state">Loading the saree collection…</p> : filteredProducts.length ? (
+          <div className="product-grid" aria-label="Sarees">{filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        ) : <p className="empty-state">There are no sarees matching these filters right now.</p>}
       </section>
       <section id="contact" className="contact-section">
-      <p className="eyebrow">A personal touch</p>
-      <h2>Found a saree you love?</h2>
-      <p>Message us to ask about sizing, availability, or placing an order.</p>
-      <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noreferrer">
-        Chat with us on WhatsApp
-      </a>
+        <p className="eyebrow">A personal touch</p><h2>Found a saree you love?</h2>
+        <p>Message us to ask about sizing, availability, or placing an order.</p>
+        <a className="button button-dark" href={whatsappUrl} target="_blank" rel="noreferrer">Chat with us on WhatsApp</a>
       </section>
       <footer className="site-footer public-footer">
-      <Link className="brand" href="/">Saree House</Link>
-      <p>Timeless drapes, thoughtfully chosen.</p>
-      <div>
-        <a href={whatsappUrl} target="_blank" rel="noreferrer">WhatsApp</a>
-        {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram</a>}
-      </div>
-      <small>© {new Date().getFullYear()} Saree House</small>
+        <Link className="brand" href="/">Saree House</Link><p>Timeless drapes, thoughtfully chosen.</p>
+        <div><a href={whatsappUrl} target="_blank" rel="noreferrer">WhatsApp</a>{catalog.settings.instagramUrl && <a href={catalog.settings.instagramUrl} target="_blank" rel="noreferrer">Instagram</a>}</div>
+        <small>© {new Date().getFullYear()} Saree House</small>
       </footer>
     </main>
   );

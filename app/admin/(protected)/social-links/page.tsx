@@ -1,15 +1,6 @@
 import ProductLinks from "@/components/product-links";
-import { getPublishedProducts } from "@/lib/db";
-import { getProductUrl } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
-export default async function SocialLinksPage() {
-  const publishedProducts = await getPublishedProducts();
-  const products = publishedProducts.map((product) => ({
-    ...product,
-    url: getProductUrl(product.slug),
-  }));
+export default function SocialLinksPage() {
   return (
     <>
       <div className="admin-page-heading">
@@ -18,7 +9,7 @@ export default async function SocialLinksPage() {
           <h1>Social Media Product Links</h1>
         </div>
       </div>
-      <ProductLinks products={products} />
+      <ProductLinks />
     </>
   );
 }

@@ -1,5 +1,3 @@
-import type { StockStatus } from "@/lib/products";
-
 export const maxImageBytes = 5 * 1024 * 1024;
 export const allowedImageTypes: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -7,81 +5,30 @@ export const allowedImageTypes: Record<string, string> = {
   "image/webp": ".webp",
 };
 
-export type ProductFormValues = {
-  name: string;
-  price: number;
-  description: string;
-  category: string;
-  stockStatus: StockStatus;
-  published: boolean;
-  imageUrl?: string;
-  imagePublicId?: string;
-};
-
-export function parseProductForm(
-  form: FormData,
-): { values: ProductFormValues } | { error: string } {
-  const name = form.get("name");
-  const priceValue = form.get("price");
-  const description = form.get("description");
-  const category = form.get("category");
-  const stockStatus = form.get("stockStatus");
-  const published = form.get("published");
-  const imageFields = [form.get("image"), form.get("cameraImage")];
-  const imageUrl = form.get("imageUrl");
-  const imagePublicId = form.get("imagePublicId");
-
-  if (
-    typeof name !== "string" ||
-    name.trim().length < 1 ||
-    name.trim().length > 120 ||
-    typeof description !== "string" ||
-    description.trim().length < 1 ||
-    description.trim().length > 2000 ||
-    typeof category !== "string" ||
-    category.trim().length < 1 ||
-    category.trim().length > 80 ||
-    typeof priceValue !== "string" ||
-    !/^\d+(\.\d{1,2})?$/.test(priceValue) ||
-    !Number.isFinite(Number(priceValue)) ||
-    Number(priceValue) <= 0 ||
-    Number(priceValue) > 9_999_999_999.99 ||
-    (stockStatus !== "in_stock" && stockStatus !== "out_of_stock") ||
-    (published !== "true" && published !== "false")
-  ) {
-    return { error: "Check the product details and try again." };
+export async function imageFileToDataUrl(file: File): Promise<string> {
+  if (!allowedImageTypes[file.type] || file.size === 0 || file.size > maxImageBytes) {
+    throw new Error("Choose a JPG, PNG, or WebP image no larger than 5 MB.");
   }
 
-  for (const imageField of imageFields) {
-    if (imageField === null) continue;
-    if (!(imageField instanceof File)) {
-      return { error: "Invalid image upload." };
-    }
-    if (imageField.size > 0) {
-      return { error: "Upload the selected image to Cloudinary before saving." };
-    }
-  }
-  if (
-    (imageUrl !== null && (typeof imageUrl !== "string" || imageUrl.length > 2048)) ||
-    (imagePublicId !== null &&
-      (typeof imagePublicId !== "string" || imagePublicId.length > 255)) ||
-    ((imageUrl === null) !== (imagePublicId === null)) ||
-    (typeof imageUrl === "string" && !imageUrl.trim()) ||
-    (typeof imagePublicId === "string" && !imagePublicId.trim())
-  ) {
-    return { error: "The uploaded product image reference is invalid." };
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("The selected file is not a readable image.");
   }
 
-  return {
-    values: {
-      name: name.trim(),
-      price: Number(priceValue),
-      description: description.trim(),
-      category: category.trim(),
-      stockStatus,
-      published: published === "true",
-      imageUrl: typeof imageUrl === "string" ? imageUrl : undefined,
-      imagePublicId: typeof imagePublicId === "string" ? imagePublicId : undefined,
-    },
-  };
+  try {
+    const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not prepare the selected image.");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    bitmap.close();
+  }
 }

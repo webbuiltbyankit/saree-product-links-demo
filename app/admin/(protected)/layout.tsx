@@ -18,8 +18,12 @@ export default async function AdminLayout({
       <div className="admin-layout">
         <nav className="admin-nav" aria-label="Admin navigation">
           <Link href="/admin">Dashboard</Link>
-          <Link href="/admin/products">Manage Products</Link>
-          <Link href="/admin/social-links">Social Media Product Links</Link>
+          <Link href="/admin/products">All Products</Link>
+          <Link href="/admin/products?new=1">Add Product</Link>
+          <Link href="/admin/categories">Categories</Link>
+          <Link href="/admin/settings">Store Settings</Link>
+          <Link href="/admin/backup">Backup / Restore</Link>
+          <Link href="/admin/social-links">Product Links</Link>
         </nav>
         <section className="admin-content">{children}</section>
       </div>

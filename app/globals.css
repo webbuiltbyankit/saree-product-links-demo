@@ -1,12 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap");
-
 :root {
   --ink: #29231f;
   --muted: #77706a;
   --line: #e8e1db;
   --paper: #fffdfb;
-  --rose: #a44854;
-  --rose-dark: #843844;
+  --rose: #9a7748;
+  --rose-dark: #785b35;
   --soft: #f7f1ed;
   --green: #2f704f;
   --red: #a43e3e;
@@ -209,6 +207,39 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .image-input-options > span { display: grid; gap: 6px; }
 .image-preview { width: 180px; height: 140px; border-radius: 5px; background: var(--soft); object-fit: cover; }
 .edit-form .form-error { margin: 0; }
+.edit-form .wide-field { grid-column: 1 / -1; }
+.image-preview-list { display: flex; flex-wrap: wrap; gap: 12px; }
+.image-preview-item { display: grid; justify-items: start; gap: 3px; }
+.detail-thumbnails { display: flex; gap: 9px; margin-top: 10px; }
+.detail-thumbnails button { padding: 3px; border: 1px solid var(--line); border-radius: 5px; background: white; cursor: pointer; }
+.detail-thumbnails button.selected { border-color: var(--rose-dark); }
+.detail-thumbnails img { display: block; width: 76px; height: 60px; object-fit: cover; }
+.product-specifications { max-width: 470px; margin: 22px 0 0; border-top: 1px solid var(--line); }
+.product-specifications > div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.product-specifications dt { color: var(--muted); }
+.product-specifications dd { margin: 0; font-weight: 600; }
+.detail-price del { margin-left: 8px; color: var(--muted); font-size: 15px; font-weight: 400; }
+.catalogue-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin: 0 0 22px; }
+.catalogue-filters label, .category-form label, .settings-form label { display: grid; gap: 6px; color: #514a45; font-size: 12px; font-weight: 600; }
+.catalogue-filters input, .category-form input, .settings-form input { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #dcd3cc; border-radius: 4px; background: white; }
+.category-chip { cursor: pointer; font-family: inherit; }
+.local-data-note { margin: 0 0 18px; padding: 12px 14px; border: 1px solid #eadfcf; border-radius: 5px; color: #685638; background: #fbf5e9; font-size: 13px; line-height: 1.55; }
+.category-form { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 20px; }
+.category-form label { flex: 1; }
+.category-admin-list { max-width: 650px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: white; list-style: none; }
+.category-admin-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 17px; border-bottom: 1px solid var(--line); }
+.category-admin-list li:last-child { border-bottom: 0; }
+.category-admin-list li > span { display: grid; gap: 4px; }
+.category-admin-list small { color: var(--muted); }
+.settings-form { max-width: 600px; display: grid; gap: 12px; padding: 22px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.settings-form .field-note { margin: -5px 0 5px; }
+.settings-form .button { justify-self: start; margin-top: 6px; }
+.backup-card { max-width: 760px; margin: 0 0 14px; padding: 20px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.backup-card h2 { margin: 0 0 6px; font-family: "Playfair Display", Georgia, serif; font-size: 21px; }
+.backup-card p { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.related-products { padding-bottom: 40px; }
+.related-products .product-grid { padding-bottom: 20px; }
 
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr .8fr; gap: 14px; }
@@ -233,4 +264,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .stat-grid { grid-template-columns: 1fr; }
   .recent-product-list li { align-items: flex-start; padding-inline: 12px; }
   .image-input-options { grid-template-columns: 1fr; }
+  .catalogue-filters { grid-template-columns: 1fr 1fr; }
+  .catalogue-filters label:first-child { grid-column: 1 / -1; }
+  .category-form { align-items: stretch; flex-direction: column; }
+  .admin-nav { gap: 3px; }
 }
