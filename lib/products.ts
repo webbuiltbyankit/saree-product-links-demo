@@ -7,6 +7,7 @@ export type Product = {
   price: number;
   description: string;
   image: string;
+  imagePublicId?: string | null;
   category: string;
   stockStatus: StockStatus;
   published: boolean;

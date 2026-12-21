@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ProductShare from "@/components/product-share";
 import { getPublishedProductBySlug } from "@/lib/db";
-import { getProductUrl, getSiteUrl } from "@/lib/site";
+import { getProductUrl, getSiteUrl, getWhatsAppOrderUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ function formatPrice(price: number): string {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getPublishedProductBySlug(slug);
+  const product = await getPublishedProductBySlug(slug);
   if (!product) return { title: "Product Not Found | Saree House" };
 
   const url = getProductUrl(product.slug);
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = getPublishedProductBySlug(slug);
+  const product = await getPublishedProductBySlug(slug);
   if (!product) notFound();
 
   return (
@@ -80,12 +81,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </p>
           <a
             className="button button-dark"
-            href={`https://wa.me/?text=${encodeURIComponent(`I'm interested in the ${product.name}: ${getProductUrl(product.slug)}`)}`}
+            href={getWhatsAppOrderUrl(product)}
             target="_blank"
             rel="noreferrer"
           >
-            Enquire on WhatsApp
+            Order on WhatsApp
           </a>
+          <ProductShare
+            name={product.name}
+            url={getProductUrl(product.slug)}
+            whatsappUrl={getWhatsAppOrderUrl(product)}
+          />
           <Link className="back-link" href="/">← Back to all sarees</Link>
         </div>
       </article>

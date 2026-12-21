@@ -4,8 +4,9 @@ import { getProductUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-export default function SocialLinksPage() {
-  const products = getPublishedProducts().map((product) => ({
+export default async function SocialLinksPage() {
+  const publishedProducts = await getPublishedProducts();
+  const products = publishedProducts.map((product) => ({
     ...product,
     url: getProductUrl(product.slug),
   }));

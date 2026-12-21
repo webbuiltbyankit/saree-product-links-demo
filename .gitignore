@@ -4,6 +4,7 @@ out/
 dist/
 .cache/
 coverage/
+.vercel/
 
 # Local databases and runtime state
 data/*.sqlite

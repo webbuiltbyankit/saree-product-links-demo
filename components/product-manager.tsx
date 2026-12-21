@@ -1,8 +1,65 @@
 "use client";
 
 import Image from "next/image";
-import { Fragment, useState, type FormEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { allowedImageTypes, maxImageBytes } from "@/lib/product-form";
 import type { Product } from "@/lib/products";
+
+type CloudinarySignature = {
+  cloudName: string;
+  apiKey: string;
+  assetFolder: string;
+  allowedFormats: string;
+  timestamp: number;
+  signature: string;
+};
+
+type CloudinaryUpload = { secure_url: string; public_id: string };
+
+async function uploadImageToCloudinary(file: File): Promise<CloudinaryUpload> {
+  const signatureResponse = await fetch("/api/admin/cloudinary-signature", { method: "POST" });
+  const signatureResult = (await signatureResponse.json()) as
+    | CloudinarySignature
+    | { error?: string };
+  if (!signatureResponse.ok || !("signature" in signatureResult)) {
+    throw new Error(
+      "error" in signatureResult
+        ? signatureResult.error ?? "Could not authorize the image upload."
+        : "Could not authorize the image upload.",
+    );
+  }
+
+  const uploadForm = new FormData();
+  uploadForm.set("file", file);
+  uploadForm.set("api_key", signatureResult.apiKey);
+  uploadForm.set("timestamp", String(signatureResult.timestamp));
+  uploadForm.set("signature", signatureResult.signature);
+  uploadForm.set("asset_folder", signatureResult.assetFolder);
+  uploadForm.set("use_asset_folder_as_public_id_prefix", "true");
+  uploadForm.set("allowed_formats", signatureResult.allowedFormats);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(signatureResult.cloudName)}/image/upload`,
+    { method: "POST", body: uploadForm },
+  );
+  const result = (await response.json()) as
+    | CloudinaryUpload
+    | { error?: { message?: string } };
+  if (!response.ok || !("secure_url" in result) || !("public_id" in result)) {
+    throw new Error(
+      "error" in result
+        ? result.error?.message ?? "Cloudinary rejected the image upload."
+        : "Cloudinary rejected the image upload.",
+    );
+  }
+  return result;
+}
 
 type ProductEditorProps = {
   product?: Product;
@@ -12,11 +69,46 @@ type ProductEditorProps = {
 };
 
 function ProductEditor({ product, busy, onSave, onCancel }: ProductEditorProps) {
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [imageError, setImageError] = useState("");
+
+  useEffect(() => {
+    if (!selectedImage) {
+      setPreviewUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(selectedImage);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [selectedImage]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!product && !selectedImage) {
+      setImageError("Choose an image from your device or take a photo.");
+      return;
+    }
     const form = new FormData(event.currentTarget);
-    if (product) form.set("currentImage", product.image);
+    setImageError("");
+    if (product) {
+      form.set("currentImage", product.image);
+      form.set("currentImagePublicId", product.imagePublicId ?? "");
+    }
     onSave(form, product);
+  }
+
+  function chooseImage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0] ?? null;
+    const form = input.form;
+    if (form) {
+      const otherField = input.name === "image" ? "cameraImage" : "image";
+      const otherInput = form.elements.namedItem(otherField);
+      if (otherInput instanceof HTMLInputElement) otherInput.value = "";
+    }
+    setSelectedImage(file);
+    setImageError("");
   }
 
   return (
@@ -39,8 +131,39 @@ function ProductEditor({ product, busy, onSave, onCancel }: ProductEditorProps) 
       </label>
       <label className="image-upload-field">
         Product image (JPG, PNG, WebP; up to 5 MB)
-        <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!product} />
-        {product && <span className="field-note">Leave empty to keep the current image.</span>}
+        <span className="image-input-options">
+          <span>
+            Choose from gallery
+            <input
+              name="image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={chooseImage}
+            />
+          </span>
+          <span>
+            Take a photo
+            <input
+              name="cameraImage"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              onChange={chooseImage}
+            />
+          </span>
+        </span>
+        {(previewUrl || product) && (
+          <Image
+            className="image-preview"
+            src={previewUrl || (product ? product.image : "")}
+            alt="Selected product preview"
+            width={180}
+            height={140}
+            unoptimized
+          />
+        )}
+        {imageError && <span className="form-error" role="alert">{imageError}</span>}
+        {product && <span className="field-note">Leave both inputs empty to keep the current image.</span>}
       </label>
       <div className="edit-actions">
         <button className="button button-dark" type="submit" disabled={busy}>
@@ -68,35 +191,61 @@ export default function ProductManager({ products }: { products: Product[] }) {
     setGeneratedUrl("");
     setError("");
     setBusy(true);
-    const endpoint = product
-      ? `/api/admin/products/${encodeURIComponent(product.id)}`
-      : "/api/admin/products";
     try {
+      const selectedImage = [form.get("image"), form.get("cameraImage")].find(
+        (value): value is File => value instanceof File && value.size > 0,
+      );
+      if (selectedImage) {
+        if (!allowedImageTypes[selectedImage.type]) {
+          throw new Error("Upload a JPG, PNG, or WebP image.");
+        }
+        if (selectedImage.size > maxImageBytes) {
+          throw new Error("Images must be 5 MB or smaller.");
+        }
+        const uploaded = await uploadImageToCloudinary(selectedImage);
+        form.delete("image");
+        form.delete("cameraImage");
+        form.set("imageUrl", uploaded.secure_url);
+        form.set("imagePublicId", uploaded.public_id);
+      } else {
+        form.delete("image");
+        form.delete("cameraImage");
+      }
+
+      const endpoint = product
+        ? `/api/admin/products/${encodeURIComponent(product.id)}`
+        : "/api/admin/products";
       const response = await fetch(endpoint, { method: product ? "PUT" : "POST", body: form });
       const result = (await response.json()) as {
         product?: Product;
         url?: string;
         error?: string;
+        warning?: string;
       };
-      if (!response.ok || !result.product) {
+      const savedProduct = result.product;
+      if (!response.ok || !savedProduct) {
         setError(result.error ?? "Unable to save product.");
         return;
       }
 
       if (product) {
         setItems((current) =>
-          current.map((item) => item.id === product.id ? result.product! : item),
+          current.map((item) => item.id === product.id ? savedProduct : item),
         );
         setEditingId(null);
-        setMessage(`${result.product.name} updated successfully.`);
+        setMessage(result.warning ?? `${savedProduct.name} updated successfully.`);
       } else {
-        setItems((current) => [result.product!, ...current]);
+        if (!result.url) {
+          setError("Product saved, but the server did not return its shareable URL.");
+          return;
+        }
+        setItems((current) => [savedProduct, ...current]);
         setCreating(false);
-        setMessage(`${result.product.name} added successfully.`);
-        setGeneratedUrl(result.url ?? "");
+        setMessage(`${savedProduct.name} added successfully.`);
+        setGeneratedUrl(result.url);
       }
-    } catch {
-      setError("Unable to reach the server. Please try again.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to save product.");
     } finally {
       setBusy(false);
     }
@@ -115,13 +264,16 @@ export default function ProductManager({ products }: { products: Product[] }) {
       const response = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}`, {
         method: "DELETE",
       });
-      const result = (await response.json()) as { error?: string };
+      const result = (await response.json()) as { error?: string; warning?: string };
       if (!response.ok) {
         setError(result.error ?? "Unable to remove product.");
         return;
       }
       setItems((current) => current.filter((item) => item.id !== product.id));
-      setMessage(`${product.name} removed. Its old link now shows Product Not Found.`);
+      setMessage(
+        result.warning ??
+          `${product.name} removed. Its old link now shows Product Not Found.`,
+      );
     } catch {
       setError("Unable to reach the server. Please try again.");
     } finally {

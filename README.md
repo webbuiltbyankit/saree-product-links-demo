@@ -1,90 +1,115 @@
-# Saree Website and Product-Link Demo
+# Saree House
 
-A small Next.js demonstration with a public product catalogue and a separate, authenticated admin panel. It starts with five sample sarees; administrators can add, edit, publish, unpublish, or remove products without changing code.
+A responsive saree catalogue with public product pages and a private admin area on the same website. Admins can add, edit, publish, unpublish, and remove products, upload images, and copy or share stable product links. Product questions and orders are sent to WhatsApp; there is no payment checkout.
 
-## Access links
+## Routes
 
-- Public website: [http://localhost:3000/](http://localhost:3000/)
-- Admin panel: [http://localhost:3000/admin](http://localhost:3000/admin)
-- Admin login page: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
+- `/` — public catalogue, featured products, categories, and contact links
+- `/products/<slug>` — public, shareable product page
+- `/admin/login` — admin sign-in
+- `/admin/products` — private product management
+- `/admin/social-links` — copy and open published product links
 
-The public website is accessible without signing in. The admin route redirects unauthenticated visitors to the login page.
-The public homepage also has an **Admin Login** button in the top-right corner; it links to `/admin`.
-
-## Local setup
+## Local development
 
 Requirements: Node.js 20.9 or newer and npm.
 
 ```bash
-npm install
+npm ci
 cp .env.example .env.local
+```
+
+Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SESSION_SECRET` in `.env.local` before signing in. Generate a session secret with:
+
+```bash
+openssl rand -base64 32
+```
+
+For local-only browsing, leave `DATABASE_URL` empty; the app uses the ignored SQLite file `data/products.sqlite` and seeds five example products. For image upload locally, configure Cloudinary as described below. To exercise the same database as production, use a Neon connection string in `DATABASE_URL`.
+
+```bash
 npm run dev
 ```
 
-The SQLite database is created and seeded with five initial products automatically on first run at `data/products.sqlite`.
+The local admin is at `http://localhost:3000/admin/login`. There are no built-in demo credentials.
 
-Demo admin credentials:
+## Neon and Cloudinary setup
 
-- Email: `admin@demo.com`
-- Password: `admin123`
+1. Create a PostgreSQL database on Neon and copy its connection string. Use the pooled connection string for Vercel deployments.
+2. Create a Cloudinary account and copy its cloud name, API key, and API secret.
+3. Configure these environment variables locally or in the Vercel project:
 
-These are demonstration defaults only. Change `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SESSION_SECRET` before deployment.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes in production | Neon PostgreSQL connection string |
+| `ADMIN_EMAIL` | Yes | Admin sign-in email |
+| `ADMIN_PASSWORD` | Yes | Unique, strong admin password |
+| `SESSION_SECRET` | Yes | Random secret used to sign 12-hour admin sessions |
+| `CLOUDINARY_CLOUD_NAME` | Yes for image uploads | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Yes for image uploads | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Yes for image uploads | Server-only Cloudinary API secret |
+| `SITE_URL` | Recommended | Canonical public origin, e.g. `https://your-project.vercel.app` |
+| `WHATSAPP_NUMBER` | Optional | Shop number with country code, digits only |
+| `INSTAGRAM_URL` | Optional | Public Instagram profile URL for the footer |
 
-## Initial product URLs
+Image selection supports gallery and camera inputs on compatible phones. The admin asks the server for a short-lived signed upload authorization; the browser sends the image directly to Cloudinary. The Cloudinary API secret is never returned to the browser. JPG, PNG, and WebP files up to 5 MB are accepted.
 
-- [Red Banarasi Silk Saree](http://localhost:3000/products/red-banarasi-saree)
-- [Blue Kanjivaram Silk Saree](http://localhost:3000/products/blue-kanjivaram-saree)
-- [Pink Georgette Saree](http://localhost:3000/products/pink-georgette-saree)
-- [Green Chiffon Saree](http://localhost:3000/products/green-chiffon-saree)
-- [Yellow Wedding Saree](http://localhost:3000/products/yellow-wedding-saree)
+PostgreSQL tables are initialized on first use. Five sample products are inserted only when the hosted database is empty. Product slugs are unique and remain reserved after deletion.
 
-Product slugs are generated uniquely when a product is created and stay unchanged when its name is edited. Deleted slugs remain reserved, so an old link cannot accidentally point to a different saree.
+## Preserve and migrate existing SQLite data
 
-## Admin product management
+The migration command opens the existing SQLite file read-only, copies product records to Neon, and uploads existing `/uploads/...` images to Cloudinary. It does not delete or modify the source database. Before migrating, make a separate backup of `data/products.sqlite` and its matching files in `public/uploads/`.
 
-1. Sign in at `/admin` using the demo credentials.
-2. Open **Manage Products**.
-3. Use **Add New Product** to enter a name, price, description, category, stock status, publish status, and image. The app creates a unique slug and absolute URL automatically.
-4. Use **Edit** to update details, stock, image, or publication status. An unpublished product is hidden from the public catalogue and social-links list.
-5. Use **Remove** and confirm the prompt to permanently delete a product. Its old product page returns Product Not Found.
+1. Set `DATABASE_URL` and all three Cloudinary variables in `.env.local`.
+2. Run the migration once from the project root:
 
-The public catalogue lists published products and paginates at 12 products per page. Admin statistics and product lists are calculated from the database.
+   ```bash
+   npm run migrate:sqlite
+   ```
 
-## Copy and test product links
+   To migrate a different SQLite file, pass its path:
 
-1. In the admin navigation, open **Social Media Product Links**.
-2. Each published product has its own absolute URL. Click **Copy Link** to copy that product’s URL; the page confirms success or reports clipboard errors.
-3. Click **View Product** to open the exact product page in a new tab.
-4. Add a new published product and revisit this section; its generated link appears automatically.
+   ```bash
+   npm run migrate:sqlite -- /absolute/path/to/products.sqlite
+   ```
 
-Links generated locally use `SITE_URL` (defaults to `http://localhost:3000`). A localhost link is only reachable on the machine running the app; use a deployed public domain for sharing with customers.
+The target database is initialized automatically. Migration failure leaves the SQLite source untouched; any images already uploaded during a failed run remain in Cloudinary and can be removed from its media library.
 
-## Persistence and images
+## Product links, sharing, and ordering
 
-Product records are stored in SQLite. Uploaded JPG, PNG, and WebP files (up to 5 MB) are written to `public/uploads` and served through a runtime route. For a persistent deployment, mount durable storage for both the SQLite database and `public/uploads`; if the host uses ephemeral/serverless filesystems, use persistent database and object-storage services instead.
+Each product receives a permanent, unique slug on creation. Editing its name does not change the URL; deleting a product makes its page unavailable, and the deleted slug is not reused. Published product pages support copying the URL, native share sheets where available, and WhatsApp sharing. Instagram captions generally do not make URLs clickable, so use the copied URL in an Instagram bio or Story link sticker.
 
-## Production and deployment
+The **Order on WhatsApp** link includes the product name, INR price, and exact product URL. If `WHATSAPP_NUMBER` is set, it opens a conversation with that number; otherwise, WhatsApp lets the customer select a recipient. No online payment or checkout is implemented.
+
+## Deploy automatically from GitHub to Vercel
+
+GitHub remains the source repository and deployment trigger. Vercel runs the Next.js server; Neon stores product records and Cloudinary stores uploaded images. The app does not write permanent data to Vercel's filesystem.
+
+1. In Vercel, import the existing repository: `webbuiltbyankit/saree-product-links-demo`.
+2. Add the environment variables above in Vercel Project Settings. Keep the Cloudinary API secret, database URL, password, and session secret server-side; never add them to Git.
+3. Deploy the connected repository. Vercel builds the app from Git and automatically deploys pushes to the configured production branch. Configure Preview and Production environment scopes intentionally.
+4. Open the Vercel domain and sign in at `/admin/login`. Product URLs use `SITE_URL`; if omitted on Vercel, the Vercel project domain is used.
+
+No separate admin website, ZIP upload, or manual Vercel file upload is used.
+
+## Checks
 
 ```bash
+npm run typecheck
+npm test
 npm run build
-npm start
 ```
 
-## GitHub and Vercel
+Live Neon and Cloudinary operations require credentials from those services. Set them in a secure environment before testing production uploads and persistence.
 
-The project is an installable Next.js application, so Vercel is the recommended deployment platform.
+## Push to the existing GitHub repository
 
-1. Create a GitHub repository locally at this folder; do not commit `.env` files or database files.
-2. Push the repository and import it into Vercel.
-3. Set `SITE_URL` to the final Vercel origin, and set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, and `DATABASE_PATH` only in the hosting provider's environment settings.
-4. Use a persistent database and uploaded-image storage before enabling real customer use. A Vercel serverless filesystem is not persistent.
+After reviewing the diff and setting up the required service accounts:
 
-Configure these environment variables:
+```bash
+git add .
+git commit -m "Build production-ready Saree House catalogue"
+git push origin <your-branch>
+```
 
-- `SITE_URL`: public origin, such as `https://shop.example.com`
-- `ADMIN_EMAIL`: administrator email
-- `ADMIN_PASSWORD`: administrator password
-- `SESSION_SECRET`: long, random signing secret
-- `DATABASE_PATH`: optional path to the persistent SQLite file
-
-The uploaded-image directory currently defaults to `public/uploads`; ensure it is writable and mounted persistently, or adapt it to persistent object storage for the hosting provider. Product Open Graph and Twitter metadata are generated from the database at request time. Public social-preview testing requires a deployed origin and publicly accessible images; it has not been tested on localhost.
+Pushing the configured production branch triggers the connected Vercel deployment.

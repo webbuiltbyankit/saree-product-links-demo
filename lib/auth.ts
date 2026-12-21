@@ -7,11 +7,10 @@ const sessionDurationSeconds = 60 * 60 * 12;
 
 function secret(): string {
   const configured = process.env.SESSION_SECRET;
-  if (configured) return configured;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("SESSION_SECRET must be configured in production.");
+  if (!configured || configured.length < 32) {
+    throw new Error("SESSION_SECRET must be configured with at least 32 characters.");
   }
-  return "local-demo-session-secret-change-before-deployment";
+  return configured;
 }
 
 function sign(value: string): string {
@@ -25,8 +24,11 @@ function safeEqual(left: string, right: string): boolean {
 }
 
 export function verifyCredentials(email: unknown, password: unknown): boolean {
-  const expectedEmail = process.env.ADMIN_EMAIL ?? "admin@demo.com";
-  const expectedPassword = process.env.ADMIN_PASSWORD ?? "admin123";
+  const expectedEmail = process.env.ADMIN_EMAIL;
+  const expectedPassword = process.env.ADMIN_PASSWORD;
+  if (!expectedEmail || !expectedPassword || expectedPassword.length < 12) {
+    throw new Error("ADMIN_EMAIL and a 12-character-or-longer ADMIN_PASSWORD must be configured.");
+  }
   return (
     typeof email === "string" &&
     typeof password === "string" &&
